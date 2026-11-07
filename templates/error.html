@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}
+  {{ code }}
+{% endblock %}
+{% block content %}
+  <section class="panel form-width">
+    <div class="panel-body">
+      <p class="eyebrow">Request {{ code }}</p>
+      <h1>{{ 'Check this change' if code in [409,422] else 'Something needs your attention' }}</h1>
+      <p class="text-muted mt-3">{{ message }}</p>
+      <p class="text-muted">Return to the relevant page to review the form and try again.</p>
+      <a class="btn btn-primary mt-3" href="{{ url_for('index') }}">Return to overview</a>
+    </div>
+  </section>
+{% endblock %}

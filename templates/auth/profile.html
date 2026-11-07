@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, input, heading with context %}
+{% block title %}
+  My profile
+{% endblock %}
+{% block content %}
+  {{ heading('Account settings', 'My profile', 'Keep your contact details up to date.') }}
+  <section class="panel form-width">
+    <div class="panel-body">
+      <form method="post">
+        {{ csrf() }}{{ input('name','Full name',g.user.name,extra='maxlength="100"') }}{{ input('email','Email address',g.user.email,type='email',extra='maxlength="254"') }}
+        <div class="row">
+          <div class="col-md-6">
+            {{ input('department','Department',g.user.department,required=false,extra='maxlength="100"') }}
+          </div>
+          <div class="col-md-6">
+            {{ input('phone','Phone',g.user.phone,type='tel',required=false,extra='maxlength="40"') }}
+          </div>
+        </div>
+        <h2 class="mt-4">Change password</h2>
+        <p class="text-muted">Leave both password fields blank to keep your password.</p>
+        {{ input('current_password','Current password',type='password',required=false,extra='autocomplete="current-password"') }}{{ input('password','New password',type='password',required=false,extra='autocomplete="new-password" minlength="8" maxlength="128"') }}
+        <div class="form-actions">
+          <button class="btn btn-primary">Save profile</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

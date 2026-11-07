@@ -1,0 +1,185 @@
+{% macro csrf() %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% endmacro %}
+{% macro badge(status) %}
+  <span class="status status-{{ status }}">{{ status|label }}</span>
+{% endmacro %}
+{% macro heading(eyebrow, title, description='') %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{{ eyebrow }}</p>
+      <h1>{{ title }}</h1>
+      {% if description %}
+        <p class="text-muted mb-0">{{ description }}</p>
+      {% endif %}
+    </div>
+    {{ caller() if caller is defined }}
+  </div>
+{% endmacro %}
+{% macro empty(message='No records yet.') %}
+  <div class="empty-state">
+    <span class="empty-symbol">○</span>
+    <p>{{ message }}</p>
+  </div>
+{% endmacro %}
+{% macro input(name, label, value='', type='text', required=true, extra='') %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ name }}">{{ label }}</label>
+    <input class="form-control"
+           id="{{ name }}"
+           name="{{ name }}"
+           type="{{ type }}"
+           value="{{ '' if type == 'password' else request.form.get(name, value) }}"
+           {% if required %}required{% endif %}
+           {{ extra|safe }}>
+  </div>
+{% endmacro %}
+{% macro exam_table(exams, endpoint='admin.exam_detail') %}
+  {% if exams %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Examination</th>
+            <th>Course</th>
+            <th>Type</th>
+            <th>Booking deadline</th>
+            <th>Phase</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in exams %}
+            <tr>
+              <td>
+                <strong>{{ exam.name }}</strong>
+                <small class="d-block text-muted">
+                  EX-{{ '%03d'|format(exam.id) }} · {{ exam.duration }} min · {{ '%g'|format(exam.max_marks) }} marks
+                </small>
+              </td>
+              <td>{{ exam.course_code }}</td>
+              <td>{{ exam.exam_type }}</td>
+              <td>{{ exam.booking_end|display_time }}</td>
+              <td>{{ badge(exam.status) }}</td>
+              <td>
+                <a href="{{ url_for(endpoint, exam_id=exam.id) }}">View →</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty("No examinations match your search.") }}
+  {% endif %}
+{% endmacro %}
+{% macro slot_table(slots, admin=false, examiner=false, editable=false) %}
+  {% if slots %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Slot / examination</th>
+            <th>Date & time</th>
+            <th>Examiner / location</th>
+            <th>Seats</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for slot in slots %}
+            <tr>
+              <td>
+                <strong>SL-{{ '%03d'|format(slot.id) }}</strong>
+                <small class="d-block text-muted">{{ slot.exam_name }}</small>
+              </td>
+              <td>
+                {{ slot.start_at|display_time }}
+                <small class="d-block text-muted">Until {{ slot.end_at|display_time }}</small>
+              </td>
+              <td>
+                {{ slot.examiner_name }}
+                <small class="d-block text-muted">{{ slot.location }}</small>
+              </td>
+              <td>{{ slot.capacity - slot.occupied }} / {{ slot.capacity }} free</td>
+              <td>{{ badge(slot_state(slot)) }}</td>
+              <td>
+                {% if admin and slot_state(slot) not in ["cancelled","completed"] %}
+                  <a href="{{ url_for('admin.reassign', slot_id=slot.id) }}">Change examiner</a>
+                {% elif examiner and editable and slot.status != "cancelled" %}
+                  <a href="{{ url_for('examiner.slot_form', slot_id=slot.id) }}">Edit</a>
+                  <form class="d-inline"
+                        method="post"
+                        action="{{ url_for('examiner.delete_slot', slot_id=slot.id) }}">
+                    {{ csrf() }}
+                    <button class="btn btn-link text-danger btn-sm">Remove</button>
+                  </form>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty("No examination slots yet.") }}
+  {% endif %}
+{% endmacro %}
+{% macro booking_table(bookings, admin=false, examiner=false) %}
+  {% if bookings %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Booking</th>
+            {% if admin or examiner %}
+              <th>Student</th>
+            {% endif %}
+            <th>Examination</th>
+            <th>Schedule</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td>
+                <a href="{{ url_for('student.booking_detail', booking_id=b.id) }}">BK-{{ '%04d'|format(b.id) }}</a>
+              </td>
+              {% if admin or examiner %}
+                <td>
+                  {{ b.student_name }}
+                  <small class="d-block text-muted">Student #{{ b.student_id }}</small>
+                </td>
+              {% endif %}
+              <td>
+                <strong>{{ b.exam_name }}</strong>
+                <small class="d-block text-muted">{{ b.course_code }}</small>
+              </td>
+              <td>
+                {{ b.start_at|display_time }}
+                <small class="d-block text-muted">{{ b.location }} · {{ b.examiner_name }}</small>
+              </td>
+              <td>{{ badge(b.status) }}</td>
+              <td>
+                {% if admin and b.status == "booked" %}
+                  <a href="{{ url_for('admin.reschedule', booking_id=b.id) }}">Reschedule</a>
+                {% elif examiner and b.status == "booked" %}
+                  <a href="{{ url_for('examiner.evaluate', booking_id=b.id) }}">Evaluate →</a>
+                {% else %}
+                  <a href="{{ url_for('student.booking_detail', booking_id=b.id) }}">Details →</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty("No bookings to display.") }}
+  {% endif %}
+{% endmacro %}

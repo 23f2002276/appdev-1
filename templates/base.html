@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#174d43">
+    <title>
+      {% block title %}
+        Examination portal
+      {% endblock %}
+      · EMP
+    </title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css', v=style_version) }}">
+  </head>
+  <body class="{% block body_class %}{% endblock %}">
+    {% if g.user %}
+      <aside class="sidebar">
+        <a class="brand" href="{{ url_for('index') }}">
+          <img class="brand-flag"
+               src="{{ url_for('static', filename='images/india-flag.svg') }}"
+               alt="Flag of India"
+               width="42"
+               height="28">
+          <span>
+            Examination
+            <br>
+            <small>Management portal</small>
+          </span>
+        </a>
+        <p class="nav-caption">{{ g.user.role|label }} workspace</p>
+        <nav aria-label="Main navigation">
+          <a class="nav-item {{ 'selected' if (request.endpoint or '') == g.user.role ~ '.dashboard' }}"
+             href="{{ url_for(g.user.role ~ '.dashboard') }}">Overview</a>
+          {% if g.user.role == "admin" %}
+            <a class="nav-item {{ 'selected' if 'course' in (request.endpoint or '') }}"
+               href="{{ url_for('admin.courses') }}">Courses</a>
+            <a class="nav-item {{ 'selected' if 'exam' in (request.endpoint or '') and 'examiner' not in (request.endpoint or '') }}"
+               href="{{ url_for('admin.examinations') }}">Examinations</a>
+            <a class="nav-item {{ 'selected' if (request.endpoint or '') == 'admin.people' }}"
+               href="{{ url_for('admin.people') }}">People & approvals</a>
+            <a class="nav-item {{ 'selected' if (request.endpoint or '') == 'admin.slots' }}"
+               href="{{ url_for('admin.slots') }}">Examination slots</a>
+            <a class="nav-item {{ 'selected' if (request.endpoint or '') == 'admin.bookings' }}"
+               href="{{ url_for('admin.bookings') }}">Bookings</a>
+          {% elif g.user.role == "examiner" %}
+            <a class="nav-item {{ 'selected' if (request.endpoint or '') == 'examiner.students' }}"
+               href="{{ url_for('examiner.students') }}">Students & evaluations</a>
+          {% else %}
+            <a class="nav-item {{ 'selected' if 'exam' in (request.endpoint or '') }}"
+               href="{{ url_for('student.examinations') }}">Find an examination</a>
+            <a class="nav-item {{ 'selected' if (request.endpoint or '') == 'student.history' }}"
+               href="{{ url_for('student.history') }}">Bookings & results</a>
+          {% endif %}
+          <a class="nav-item {{ 'selected' if (request.endpoint or '') == 'auth.profile' }}"
+             href="{{ url_for('auth.profile') }}">My profile</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="user-name">{{ g.user.name }}</div>
+          <small>{{ g.user.email }}</small>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout">Sign out →</button>
+          </form>
+        </div>
+      </aside>
+    {% else %}
+      <header class="public-header">
+        <a class="brand" href="{{ url_for('index') }}">
+          <img class="brand-flag"
+               src="{{ url_for('static', filename='images/india-flag.svg') }}"
+               alt="Flag of India"
+               width="42"
+               height="28">
+          <span>
+            Examination
+            <small>Management portal</small>
+          </span>
+        </a>
+        <nav>
+          {% if request.endpoint != "auth.login" %}<a href="{{ url_for('auth.login') }}">Sign in</a>{% endif %}
+          <a class="btn btn-primary btn-sm ms-3"
+             href="{{ url_for('auth.register') }}">Create account</a>
+        </nav>
+      </header>
+    {% endif %}
+    <div class="{{ 'workspace' if g.user else 'public-content' }}">
+      {% if g.user %}
+        <header class="topbar">
+          <span>
+            Academic workspace
+            <span class="text-muted">/ {{ g.user.role|label }}</span>
+          </span>
+        </header>
+      {% endif %}
+      <main id="main" class="main-content">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+          <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </body>
+</html>

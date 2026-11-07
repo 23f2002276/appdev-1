@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block body_class %}home-page{% endblock %}
+{% block content %}
+  <section class="hero" aria-labelledby="hero-title">
+    <img class="hero-image"
+         src="https://images.shiksha.com/mediadata/images/articles/1608281977php71kP1Q.jpeg"
+         alt="Examination centre"
+         fetchpriority="high"
+         referrerpolicy="no-referrer">
+    <div class="hero-content">
+      <div class="hero-copy">
+        <p class="eyebrow">A clearer examination day</p>
+        <h1 id="hero-title">
+          Your next exam.
+          <br>
+          All in one place.
+        </h1>
+        <p>
+          Find an examination, choose your slot, and keep track of your results. A shared workspace for students, examiners, and administrators.
+        </p>
+        <div class="action-row mt-4">
+          <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Sign in to your workspace →</a>
+          <a class="btn btn-outline-primary" href="{{ url_for('auth.register') }}">Create account</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="role-grid">
+    <article class="role-card">
+      <small>FOR STUDENTS</small>
+      <h2>A schedule that makes sense.</h2>
+      <p>Browse examinations, reserve a seat, and revisit your booking history and results.</p>
+    </article>
+    <article class="role-card">
+      <small>FOR EXAMINERS</small>
+      <h2>More time for assessment.</h2>
+      <p>Manage your slots, see your booked students, and evaluate with shared rubrics.</p>
+    </article>
+    <article class="role-card">
+      <small>FOR ADMINISTRATORS</small>
+      <h2>Keep the whole picture.</h2>
+      <p>Coordinate courses, approve examiners, manage timelines, and publish results.</p>
+    </article>
+  </section>
+{% endblock %}
