@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, input with context %}
+{% block title %}
+  Manage course
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('admin.courses') }}">← Courses</a>
+  {{ heading('Course #' ~ course.id,'Manage course') }}
+  <section class="panel form-width">
+    <div class="panel-body">
+      <form method="post">
+        {{ csrf() }}{{ input('code','Course code',course.code,extra='maxlength="30"') }}{{ input('name','Course name',course.name,extra='maxlength="120"') }}
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control mb-3" id="description" name="description" maxlength="2000">
+{{ course.description }}
+</textarea>
+        <label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="active" {{ 'selected' if course.status=='active' }}>Active</option>
+          <option value="inactive" {{ 'selected' if course.status=='inactive' }}>Inactive</option>
+        </select>
+        <p class="form-text">Inactive courses cannot accept new slot creation or bookings.</p>
+        <div class="form-actions">
+          <button class="btn btn-primary">Save course</button>
+          <a href="{{ url_for('admin.courses') }}">Cancel</a>
+        </div>
+      </form>
+      {% if course.status != "archived" %}
+        <div class="danger-zone">
+          <h2>Remove course</h2>
+          <p class="text-muted">Archive its examinations first. Historical records will remain available.</p>
+          <form method="post"
+                action="{{ url_for('admin.archive_course',course_id=course.id) }}">
+            {{ csrf() }}
+            <button class="btn btn-outline-danger">Remove from catalogue</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

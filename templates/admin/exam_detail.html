@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, badge, slot_table, empty with context %}
+{% block title %}
+  {{ exam.name }}
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('admin.examinations') }}">← Examinations</a>
+  {% call heading(exam.course_code ~ ' · EX-' ~ '%03d'|format(exam.id),exam.name,exam.description) %}
+    {% if exam.status!="archived" %}
+      <a class="btn btn-outline-primary"
+         href="{{ url_for('admin.exam_form', exam_id=exam.id) }}">Edit examination</a>
+    {% endif %}
+  {% endcall %}
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Examination details</h2>
+      {{ badge(exam.status) }}
+    </div>
+    <div class="panel-body">
+      <dl class="detail-grid">
+        <div>
+          <dt>Course</dt>
+          <dd>
+            {{ exam.course_code }} · {{ exam.course_name }}
+          </dd>
+        </div>
+        <div>
+          <dt>Format</dt>
+          <dd>
+            {{ exam.exam_type }} · {{ exam.duration }} minutes
+          </dd>
+        </div>
+        <div>
+          <dt>Maximum marks</dt>
+          <dd>
+            {{ '%g'|format(exam.max_marks) }}
+          </dd>
+        </div>
+        <div>
+          <dt>Slot creation</dt>
+          <dd>
+            {{ exam.slot_start|display_time }}
+            <br>
+            to {{ exam.slot_end|display_time }}
+          </dd>
+        </div>
+        <div>
+          <dt>Student booking</dt>
+          <dd>
+            {{ exam.booking_start|display_time }}
+            <br>
+            to {{ exam.booking_end|display_time }}
+          </dd>
+        </div>
+        <div>
+          <dt>Assigned examiners</dt>
+          <dd>
+            {% for u in examiners %}
+              {{ u.name }}{{ ', ' if not loop.last }}
+            {% else %}
+              None assigned
+            {% endfor %}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+  {% if exam.status!="archived" %}
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Phase controls</h2>
+      </div>
+      <div class="panel-body">
+        <p class="text-muted">
+          Choose a phase to open or close access. Configured dates apply in addition to the selected phase.
+        </p>
+        <form method="post"
+              action="{{ url_for('admin.exam_state', exam_id=exam.id) }}"
+              class="action-row">
+          {{ csrf() }}
+          <label class="visually-hidden" for="status">Examination phase</label>
+          <select id="status" name="status" class="form-select w-auto">
+            {% for s in ['draft','slot_creation','booking_open','closed','completed'] %}
+              <option value="{{ s }}" {{ 'selected' if exam.status==s }}>{{ s|label }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary">Update phase</button>
+          <span class="text-muted">
+            Slot creation {{ 'open' if window_open(exam,'slot') else 'closed' }} · Student booking {{ 'open' if window_open(exam,'booking') else 'closed' }}
+          </span>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+  <section class="panel">
+    <div class="panel-header">
+      <h2>
+        Evaluation rubrics
+        <span class="status ms-2">{{ '%g'|format(weight) }}% total weight</span>
+      </h2>
+      {% if not locked and exam.status!="archived" %}
+        <a href="{{ url_for('admin.rubric_form', exam_id=exam.id) }}">+ Add criterion</a>
+      {% endif %}
+    </div>
+    {% if rubrics %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Criterion</th>
+              <th>Maximum marks</th>
+              <th>Weight</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rubrics %}
+              <tr>
+                <td>
+                  <strong>{{ r.name }}</strong>
+                  <small class="d-block text-muted">{{ r.description }}</small>
+                </td>
+                <td>{{ '%g'|format(r.max_marks) }}</td>
+                <td>{{ '%g'|format(r.weight) }}%</td>
+                <td>
+                  {% if not locked and exam.status!="archived" %}
+                    <a href="{{ url_for('admin.rubric_form',exam_id=exam.id,rubric_id=r.id) }}">Edit</a>
+                    <form class="d-inline"
+                          method="post"
+                          action="{{ url_for('admin.delete_rubric',exam_id=exam.id,rubric_id=r.id) }}">
+                      {{ csrf() }}
+                      <button class="btn btn-link btn-sm text-danger">Remove</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted">Locked</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty("Add criteria before examiners begin evaluating students.") }}
+    {% endif %}
+    <div class="panel-body border-top">
+      <p class="text-muted mb-0">
+        Weights must total 100% before evaluation. Total = sum of each criterion’s marks ÷ maximum × weight ÷ 100 × examination maximum. Rubrics lock after the first evaluation.
+      </p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Examination slots</h2>
+    </div>
+    {{ slot_table(slots,admin=true) }}
+  </section>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Result publication</h2>
+      {{ badge('active' if exam.results_published else 'draft') }}
+    </div>
+    <div class="panel-body">
+      <p class="text-muted">
+        {{ 'Submitted marks and feedback are visible to students.' if exam.results_published else 'Students cannot see marks or feedback until results are published.' }}
+      </p>
+      <form method="post" action="{{ url_for('admin.publish',exam_id=exam.id) }}">
+        {{ csrf() }}
+        <input type="hidden"
+               name="published"
+               value="{{ 0 if exam.results_published else 1 }}">
+        <button class="btn btn-outline-primary">
+          {{ 'Hide results' if exam.results_published else 'Publish submitted results' }}
+        </button>
+      </form>
+    </div>
+  </section>
+  {% if exam.status!="archived" %}
+    <form method="post"
+          action="{{ url_for('admin.archive_exam',exam_id=exam.id) }}"
+          class="danger-zone">
+      {{ csrf() }}
+      <p class="text-muted">Removing this examination archives its data. Complete or cancel pending bookings first.</p>
+      <button class="btn btn-outline-danger">Remove examination from catalogue</button>
+    </form>
+  {% endif %}
+{% endblock %}

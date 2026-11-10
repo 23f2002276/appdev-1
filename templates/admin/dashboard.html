@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, badge, exam_table with context %}
+{% block title %}
+  Admin overview
+{% endblock %}
+{% block content %}
+  {% call heading('Administration','The examination overview','Manage your institution’s examinations and keep the day running smoothly.') %}
+    <a class="btn btn-primary" href="{{ url_for('admin.exam_form') }}">+ New examination</a>
+  {% endcall %}
+  <div class="stat-grid six">
+    {% for key, title, note in [('courses','Courses','Across the institution'),('examinations','Examinations','Including historical records'),('examiners','Examiners','Registered faculty'),('students','Students','Registered learners'),('slots','Examination slots','All scheduled slots'),('bookings','Bookings','Complete booking history')] %}
+      <div class="stat">
+        <small>{{ title }}</small>
+        <strong>{{ stats[key] }}</strong>
+        <span class="stat-note">{{ note }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  {% if pending %}
+    <section class="panel">
+      <div class="panel-header">
+        <h2>
+          Examiner approval requests
+          <span class="status status-pending ms-2">{{ pending|length }} pending</span>
+        </h2>
+        <a href="{{ url_for('admin.people', role='examiner') }}">Manage people →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Examiner</th>
+              <th>Department</th>
+              <th>Registered</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in pending %}
+              <tr>
+                <td>
+                  <strong>{{ user.name }}</strong>
+                  <small class="d-block text-muted">{{ user.email }} · #{{ user.id }}</small>
+                </td>
+                <td>{{ user.department or '—' }}</td>
+                <td>{{ user.created_at|display_time }}</td>
+                <td>
+                  <form method="post"
+                        action="{{ url_for('admin.user_status', user_id=user.id) }}">
+                    {{ csrf() }}
+                    <input type="hidden" name="status" value="active">
+                    <button class="btn btn-outline-primary btn-sm">Approve examiner</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Examinations at a glance</h2>
+      <a href="{{ url_for('admin.examinations') }}">All examinations →</a>
+    </div>
+    {{ exam_table(exams) }}
+  </section>
+  <div class="notice">
+    Opening a phase also requires its configured timeline to be active. Set examination dates and assignments before opening slot creation or student booking.
+  </div>
+{% endblock %}

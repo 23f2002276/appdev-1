@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, input with context %}
+{% block title %}
+  Add examiner
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('admin.people') }}">← People</a>
+  {{ heading('Faculty directory', 'Add examiner', 'Administrators can create an approved examiner account directly.') }}
+  <section class="panel form-width">
+    <div class="panel-body">
+      <form method="post">
+        {{ csrf() }}{{ input('name','Full name',extra='maxlength="100"') }}{{ input('email','Email address',type='email',extra='maxlength="254"') }}
+        <div class="row">
+          <div class="col-md-6">{{ input('department','Department',required=false,extra='maxlength="100"') }}</div>
+          <div class="col-md-6">{{ input('phone','Phone',type='tel',required=false,extra='maxlength="40"') }}</div>
+        </div>
+        {{ input('password','Initial password',type='password',extra='minlength="8" maxlength="128" autocomplete="new-password"') }}
+        <div class="form-actions">
+          <button class="btn btn-primary">Add approved examiner</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

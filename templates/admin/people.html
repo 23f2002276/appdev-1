@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, badge, empty with context %}
+{% block title %}
+  People & approvals
+{% endblock %}
+{% block content %}
+  {% call heading('Directory','People & approvals','Review registrations and manage account access.') %}
+    <a class="btn btn-primary" href="{{ url_for('admin.add_examiner') }}">+ Add examiner</a>
+  {% endcall %}
+  <form class="filter-bar">
+    <div class="search-field">
+      <label class="form-label" for="q">Search people</label>
+      <input class="form-control"
+             id="q"
+             name="q"
+             value="{{ search }}"
+             placeholder="Name, email, or user ID">
+    </div>
+    <div>
+      <label class="form-label" for="role">Role</label>
+      <select class="form-select" id="role" name="role">
+        <option value="">All roles</option>
+        {% for r in ['student','examiner'] %}
+          <option value="{{ r }}" {{ 'selected' if role==r }}>{{ r|label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-outline-primary">Search</button>
+  </form>
+  <section class="panel">
+    {% if people %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Contact</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in people %}
+              <tr>
+                <td>
+                  <strong>{{ u.name }}</strong>
+                  <small class="d-block text-muted">#{{ u.id }} · {{ u.department or 'No department' }}</small>
+                </td>
+                <td>{{ u.role|label }}</td>
+                <td>
+                  {{ u.email }}
+                  <small class="d-block text-muted">{{ u.phone }}</small>
+                </td>
+                <td>{{ badge(u.status) }}</td>
+                <td>
+                  <form method="post"
+                        action="{{ url_for('admin.user_status',user_id=u.id) }}">
+                    {{ csrf() }}
+                    <input type="hidden"
+                           name="status"
+                           value="{{ 'inactive' if u.status=='active' else 'active' }}">
+                    <button class="btn {{ 'btn-outline-danger' if u.status=='active' else 'btn-outline-primary' }} btn-sm">
+                      {{ 'Deactivate' if u.status=='active' else 'Approve' if u.status=='pending' else 'Activate' }}
+                    </button>
+                  </form>
+                  {% if u.role=="student" %}
+                    <a class="d-block mt-2" href="{{ url_for('admin.bookings',q=u.id) }}">View bookings</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty("No people match your search.") }}
+    {% endif %}
+  </section>
+{% endblock %}

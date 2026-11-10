@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, booking_table with context %}
+{% block title %}
+  Bookings
+{% endblock %}
+{% block content %}
+  {{ heading('Booking management', 'All bookings', 'A complete record of reservations, cancellations, and completed examinations.') }}
+  <form class="filter-bar">
+    <div class="search-field">
+      <label class="form-label" for="q">Search bookings</label>
+      <input class="form-control"
+             id="q"
+             name="q"
+             value="{{ search }}"
+             placeholder="Student, examination, booking ID, or student ID">
+    </div>
+    <div>
+      <label class="form-label" for="status">Status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">All statuses</option>
+        {% for s in ['booked','cancelled','completed'] %}
+          <option value="{{ s }}" {{ 'selected' if status==s }}>{{ s|label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-outline-primary">Search</button>
+  </form>
+  <section class="panel">
+    {{ booking_table(bookings,admin=true) }}
+  </section>
+{% endblock %}

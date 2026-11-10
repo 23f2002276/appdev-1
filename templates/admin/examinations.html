@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, exam_table with context %}
+{% block title %}
+  Examinations
+{% endblock %}
+{% block content %}
+  {% call heading('Examination management','Examinations','Configure timelines, assign faculty, and manage assessment rubrics.') %}
+    <a class="btn btn-primary" href="{{ url_for('admin.exam_form') }}">+ New examination</a>
+  {% endcall %}
+  <form class="filter-bar">
+    <div class="search-field">
+      <label class="form-label" for="q">Search examinations</label>
+      <input class="form-control"
+             id="q"
+             name="q"
+             value="{{ search }}"
+             placeholder="Examination name, ID, or course">
+    </div>
+    <button class="btn btn-outline-primary">Search</button>
+    <a class="btn btn-light" href="{{ url_for('admin.examinations') }}">Reset</a>
+  </form>
+  <section class="panel">
+    {{ exam_table(exams) }}
+  </section>
+{% endblock %}

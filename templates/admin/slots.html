@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, slot_table with context %}
+{% block title %}
+  Examination slots
+{% endblock %}
+{% block content %}
+  {{ heading('Schedule management', 'Examination slots', 'View every slot and change an examiner when needed.') }}
+  <form class="filter-bar">
+    <div class="search-field">
+      <label class="form-label" for="q">Search slots</label>
+      <input class="form-control"
+             id="q"
+             name="q"
+             value="{{ search }}"
+             placeholder="Examination, examiner, or slot ID">
+    </div>
+    <button class="btn btn-outline-primary">Search</button>
+  </form>
+  <section class="panel">
+    {{ slot_table(slots,admin=true) }}
+  </section>
+{% endblock %}

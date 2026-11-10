@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading with context %}
+{% block title %}
+  Reschedule booking
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('admin.bookings') }}">← Bookings</a>
+  {{ heading('Booking #' ~ booking.id,'Reschedule examination',booking.student_name ~ ' · ' ~ booking.exam_name) }}
+  <section class="panel form-width">
+    <div class="panel-body">
+      <div class="notice">
+        Current slot #{{ booking.slot_id }} · {{ booking.start_at|display_time }} · {{ booking.examiner_name }}
+        <br>
+        Administrators may reschedule after the booking deadline. Capacity and schedule conflicts still apply.
+      </div>
+      <form method="post">
+        {{ csrf() }}
+        <label class="form-label" for="slot_id">New slot in the same examination</label>
+        <select class="form-select mb-3" id="slot_id" name="slot_id" required>
+          <option value="">Choose a slot</option>
+          {% for slot in slots %}
+            <option value="{{ slot.id }}"
+                    {{ 'disabled' if slot.occupied>=slot.capacity }}>
+              #{{ slot.id }} · {{ slot.start_at|display_time }} · {{ slot.examiner_name }} · {{ slot.capacity-slot.occupied }} free
+            </option>
+          {% endfor %}
+        </select>
+        <label class="form-label" for="reason">Reason for rescheduling</label>
+        <textarea class="form-control" id="reason" name="reason" maxlength="1000" required>
+</textarea>
+        <div class="form-actions">
+          <button class="btn btn-primary">Reschedule booking</button>
+          <a href="{{ url_for('admin.bookings') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

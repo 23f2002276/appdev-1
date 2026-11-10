@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, input with context %}
+{% block title %}
+  {{ 'Edit' if exam else 'New' }} examination
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('admin.examinations') }}">← Examinations</a>
+  {{ heading('Examination setup', 'Edit examination' if exam else 'Create an examination','All dates and times use ' ~ timezone ~ '.') }}
+  <section class="panel form-width">
+    <div class="panel-body">
+      {% if not courses %}
+        <div class="notice">
+          Create a course before adding an examination.
+          <a href="{{ url_for('admin.courses') }}">Add a course →</a>
+        </div>
+      {% endif %}
+      <form method="post">
+        {{ csrf() }}
+        <label class="form-label" for="course_id">Course</label>
+        <select class="form-select mb-3" id="course_id" name="course_id" required>
+          {% for c in courses %}
+            <option value="{{ c.id }}" {{ 'selected' if exam and exam.course_id==c.id }}>
+              {{ c.code }} · {{ c.name }}
+            </option>
+          {% endfor %}
+        </select>
+        {{ input('name','Examination name',exam.name if exam else '',extra='maxlength="150"') }}
+        <div class="row">
+          <div class="col-md-6">
+            <label class="form-label" for="exam_type">Examination type</label>
+            <select class="form-select mb-3" id="exam_type" name="exam_type">
+              {% for t in ['Viva','Practical','Project Demo','Assessment'] %}
+                <option {{ 'selected' if exam and exam.exam_type==t }}>{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            {{ input('duration','Duration, minutes',exam.duration if exam else 30,type='number',extra='min="1" max="1440"') }}
+          </div>
+          <div class="col-md-3">
+            {{ input('max_marks','Maximum marks',exam.max_marks if exam else 100,type='number',extra='min="0.01" max="10000" step="0.01"') }}
+          </div>
+        </div>
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control mb-4" id="description" name="description" maxlength="2000">
+{{ exam.description if exam else '' }}
+</textarea>
+        <h2>Examination timeline</h2>
+        <p class="text-muted">
+          Slot creation ends before booking starts. Every examination slot must start after the booking deadline.
+        </p>
+        <div class="row">
+          {% for key,label in [('slot_start','Slot creation starts'),('slot_end','Slot creation ends'),('booking_start','Student booking starts'),('booking_end','Student booking ends')] %}
+            <div class="col-md-6">{{ input(key,label,exam[key][:16] if exam else '',type='datetime-local') }}</div>
+          {% endfor %}
+        </div>
+        <h2 class="mt-4">Assign examiners</h2>
+        <p class="text-muted">
+          Only approved examiners can receive new assignments. Existing slots must be reassigned before removing an examiner.
+        </p>
+        {% for u in examiners %}
+          {% if u.status=="active" or u.id in assigned %}
+            <div class="form-check mb-2">
+              <input class="form-check-input"
+                     type="checkbox"
+                     id="examiner_{{ u.id }}"
+                     name="examiner_ids"
+                     value="{{ u.id }}"
+                     {{ 'checked' if u.id in assigned }}>
+              <label class="form-check-label" for="examiner_{{ u.id }}">
+                {{ u.name }}
+                <span class="text-muted">· {{ u.department or u.email }} · {{ u.status|label }}</span>
+              </label>
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="text-muted">No examiners registered yet. You can assign them later.</p>
+        {% endfor %}
+        <div class="form-actions">
+          <button class="btn btn-primary">Save examination</button>
+          <a href="{{ url_for('admin.examinations') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

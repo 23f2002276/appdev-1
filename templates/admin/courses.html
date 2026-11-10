@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, badge, input, empty with context %}
+{% block title %}
+  Courses
+{% endblock %}
+{% block content %}
+  {{ heading('Course catalogue', 'Courses', 'Organise examinations by course. Removed courses retain their history.') }}
+  <div class="row g-4">
+    <div class="col-xl-8">
+      <form class="filter-bar" method="get">
+        <div class="search-field">
+          <label class="form-label" for="q">Search courses</label>
+          <input class="form-control"
+                 id="q"
+                 name="q"
+                 value="{{ search }}"
+                 placeholder="Course name, code, or ID">
+        </div>
+        <button class="btn btn-outline-primary">Search</button>
+      </form>
+      <section class="panel">
+        {% if courses %}
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr>
+                  <th>Course</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for course in courses %}
+                  <tr>
+                    <td>
+                      <strong>{{ course.code }} · {{ course.name }}</strong>
+                      <small class="d-block text-muted">Course #{{ course.id }}</small>
+                      <small class="d-block text-muted">{{ course.description }}</small>
+                    </td>
+                    <td>{{ badge(course.status) }}</td>
+                    <td>
+                      {% if course.status != "archived" %}
+                        <a href="{{ url_for('admin.edit_course', course_id=course.id) }}">Manage →</a>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {{ empty("Add your first course to get started.") }}
+        {% endif %}
+      </section>
+    </div>
+    <div class="col-xl-4">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>New course</h2>
+        </div>
+        <div class="panel-body">
+          <form method="post">
+            {{ csrf() }}{{ input('code','Course code',extra='maxlength="30" placeholder="e.g. CS201"') }}{{ input('name','Course name',extra='maxlength="120"') }}
+            <label class="form-label" for="description">Description</label>
+            <textarea class="form-control" id="description" name="description" maxlength="2000">
+</textarea>
+            <button class="btn btn-primary w-100 mt-4">Create course</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}
