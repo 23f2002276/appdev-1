@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, exam_table, slot_table with context %}
+{% block title %}
+  Examiner overview
+{% endblock %}
+{% block content %}
+  {{ heading('Examiner workspace','Hello, ' ~ g.user.name ~ '.','Your examinations, student bookings, and evaluations at a glance.') }}
+  <div class="stat-grid">
+    <div class="stat">
+      <small>Assigned examinations</small>
+      <strong>{{ exams|length }}</strong>
+      <span class="stat-note">Your examination assignments</span>
+    </div>
+    <div class="stat">
+      <small>Created slots</small>
+      <strong>{{ slots|length }}</strong>
+      <span class="stat-note">All your examination slots</span>
+    </div>
+    <div class="stat">
+      <small>Students booked</small>
+      <strong>{{ stats.students }}</strong>
+      <span class="stat-note">{{ stats.pending }} evaluations pending</span>
+    </div>
+  </div>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Assigned examinations</h2>
+    </div>
+    {{ exam_table(exams,endpoint='examiner.exam_detail') }}
+  </section>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Your examination slots</h2>
+      <a href="{{ url_for('examiner.students') }}">Students & evaluations →</a>
+    </div>
+    {{ slot_table(slots) }}
+  </section>
+{% endblock %}

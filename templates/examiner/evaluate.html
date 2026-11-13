@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading with context %}
+{% block title %}
+  Evaluate student
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('examiner.students') }}">← Students & evaluations</a>
+  {{ heading(booking.exam_name,'Evaluate ' ~ booking.student_name,'Booking #' ~ booking.id ~ ' · ' ~ booking.start_at|display_time) }}
+  <section class="panel form-width">
+    <div class="panel-body">
+      <div class="notice">
+        Enter raw marks for each criterion. The weighted total is calculated out of {{ '%g'|format(booking.max_marks) }}. Submitted evaluations are final.
+      </div>
+      <form method="post">
+        {{ csrf() }}
+        {% for r in rubrics %}
+          <div class="mb-4">
+            <label class="form-label" for="score_{{ r.id }}">
+              {{ r.name }}
+              <span class="text-muted">
+                · {{ '%g'|format(r.weight) }}% weight · out of {{ '%g'|format(r.max_marks) }}
+              </span>
+            </label>
+            {% if r.description %}
+              <p class="text-muted mb-2">{{ r.description }}</p>
+            {% endif %}
+            <input class="form-control"
+                   id="score_{{ r.id }}"
+                   name="score_{{ r.id }}"
+                   type="number"
+                   min="0"
+                   max="{{ r.max_marks }}"
+                   step="0.01"
+                   required>
+          </div>
+        {% endfor %}
+        <label class="form-label" for="remarks">Remarks and feedback</label>
+        <textarea class="form-control" id="remarks" name="remarks" maxlength="4000" placeholder="Feedback for the student">
+</textarea>
+        <div class="form-actions">
+          <button class="btn btn-primary">Submit final evaluation</button>
+          <a href="{{ url_for('examiner.students') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

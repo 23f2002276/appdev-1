@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, booking_table with context %}
+{% block title %}
+  Students & evaluations
+{% endblock %}
+{% block content %}
+  {{ heading('Your booked students', 'Students & evaluations', 'Evaluation opens when a student’s examination slot starts.') }}
+  <section class="panel">
+    {{ booking_table(bookings,examiner=true) }}
+  </section>
+{% endblock %}
