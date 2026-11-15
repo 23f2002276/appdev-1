@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, booking_table, empty with context %}
+{% block title %}
+  Student overview
+{% endblock %}
+{% block content %}
+  {% call heading('Student workspace','Hello, ' ~ g.user.name ~ '.','A little planning today. A smoother examination day.') %}
+    <a class="btn btn-primary" href="{{ url_for('student.examinations') }}">Find an examination →</a>
+  {% endcall %}
+  <div class="stat-grid">
+    <div class="stat">
+      <small>Available examinations</small>
+      <strong>{{ available }}</strong>
+      <span class="stat-note">{{ slot_count }} slots · {{ seats }} seats open for booking</span>
+    </div>
+    <div class="stat">
+      <small>Booked examinations</small>
+      <strong>{{ bookings|length }}</strong>
+      <span class="stat-note">Your current examination schedule</span>
+    </div>
+    <div class="stat">
+      <small>Recent published results</small>
+      <strong>{{ results|length }}</strong>
+      <span class="stat-note">Marks and examiner feedback</span>
+    </div>
+  </div>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Your examination schedule</h2>
+      <a href="{{ url_for('student.history') }}">All bookings →</a>
+    </div>
+    {{ booking_table(bookings) }}
+  </section>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Available examination slots</h2>
+      <a href="{{ url_for('student.examinations') }}">Browse all examinations →</a>
+    </div>
+    {% if open_slots %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Examination</th>
+              <th>Schedule</th>
+              <th>Seats</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for slot in open_slots %}
+              <tr>
+                <td>
+                  <strong>{{ slot.exam_name }}</strong>
+                  <small class="d-block text-muted">{{ slot.course_code }} · {{ slot.examiner_name }}</small>
+                </td>
+                <td>
+                  {{ slot.start_at|display_time }}
+                  <small class="d-block text-muted">{{ slot.location }}</small>
+                </td>
+                <td>{{ slot.capacity-slot.occupied }} available</td>
+                <td>
+                  <a href="{{ url_for('student.exam_detail',exam_id=slot.exam_id) }}">View slots →</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty("No new examination slots are available for you right now.") }}
+    {% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Recent results</h2>
+      <a href="{{ url_for('student.history') }}">Booking history →</a>
+    </div>
+    {% if results %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Examination</th>
+              <th>Marks</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+              <tr>
+                <td>
+                  <strong>{{ r.exam_name }}</strong>
+                  <small class="d-block text-muted">{{ r.course_code }}</small>
+                </td>
+                <td>{{ '%g'|format(r.total) }} / {{ '%g'|format(r.max_marks) }}</td>
+                <td>
+                  <a href="{{ url_for('student.booking_detail',booking_id=r.id) }}">View feedback →</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty("Your results will appear here after they are published.") }}
+    {% endif %}
+  </section>
+{% endblock %}

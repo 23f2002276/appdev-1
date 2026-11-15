@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, badge, empty with context %}
+{% block title %}
+  Find an examination
+{% endblock %}
+{% block content %}
+  {{ heading('Examination catalogue', 'Find your next examination.', 'Explore courses and choose a slot that fits your schedule.') }}
+  <form class="filter-bar">
+    <div class="search-field">
+      <label class="form-label" for="q">Search examinations</label>
+      <input class="form-control"
+             id="q"
+             name="q"
+             value="{{ search }}"
+             placeholder="Name, examination ID, or course">
+    </div>
+    <div>
+      <label class="form-label" for="course">Course</label>
+      <select class="form-select" id="course" name="course">
+        <option value="">All courses</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {{ 'selected' if course==c.id|string }}>{{ c.code }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="type">Type</label>
+      <select class="form-select" id="type" name="type">
+        <option value="">All types</option>
+        {% for t in ['Viva','Practical','Project Demo','Assessment'] %}
+          <option {{ 'selected' if exam_type==t }}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-outline-primary">Search</button>
+    <a class="btn btn-light" href="{{ url_for('student.examinations') }}">Reset</a>
+  </form>
+  {% if exams %}
+    <div class="exam-cards">
+      {% for exam in exams %}
+        <article class="exam-card">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="eyebrow mb-0">{{ exam.course_code }} · EX-{{ '%03d'|format(exam.id) }}</span>
+            {{ badge(exam.status) }}
+          </div>
+          <h2>{{ exam.name }}</h2>
+          <p>
+            {{ exam.course_name }}
+            <br>
+            {{ exam.exam_type }} · {{ exam.duration }} minutes · {{ '%g'|format(exam.max_marks) }} marks
+          </p>
+          {% if exam.description %}
+            <p>{{ exam.description }}</p>
+          {% endif %}
+          <div class="exam-card-bottom">
+            <small>
+              Booking ends
+              <br>
+              {{ exam.booking_end|display_time }}
+            </small>
+            <a class="btn btn-outline-primary btn-sm"
+               href="{{ url_for('student.exam_detail',exam_id=exam.id) }}">View slots →</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ empty("No examinations match your filters.") }}
+  {% endif %}
+{% endblock %}

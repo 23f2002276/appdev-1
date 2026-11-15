@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, badge, empty with context %}
+{% block title %}
+  {{ exam.name }}
+{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('student.examinations') }}">← Examination catalogue</a>
+  {{ heading(exam.course_code ~ ' · ' ~ exam.course_name,exam.name,exam.description) }}
+  <div class="notice">
+    <p>
+      <strong>{{ exam.exam_type }} · {{ exam.duration }} minutes · {{ '%g'|format(exam.max_marks) }} marks</strong>
+    </p>
+    <p>
+      Booking period: {{ exam.booking_start|display_time }} to {{ exam.booking_end|display_time }}. All times use {{ timezone }}.
+    </p>
+    {% if booking %}
+      <p>
+        You already have a {{ booking.status }} booking.
+        <a href="{{ url_for('student.booking_detail',booking_id=booking.id) }}">View your booking →</a>
+      </p>
+    {% elif not window_open(exam,"booking") %}
+      <p>Student booking is currently closed for this examination.</p>
+    {% endif %}
+  </div>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Examination slots</h2>
+      {{ badge(exam.status) }}
+    </div>
+    {% if slots %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Schedule</th>
+              <th>Examiner</th>
+              <th>Location</th>
+              <th>Seats</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for slot in slots %}
+              <tr>
+                <td>
+                  <strong>{{ slot.start_at|display_time }}</strong>
+                  <small class="d-block text-muted">Until {{ slot.end_at|display_time }} · Slot #{{ slot.id }}</small>
+                </td>
+                <td>{{ slot.examiner_name }}</td>
+                <td>{{ slot.location }}</td>
+                <td>
+                  {{ slot.capacity-slot.occupied }} / {{ slot.capacity }} free
+                  <br>
+                  {{ badge(slot_state(slot)) }}
+                </td>
+                <td>
+                  {% if not booking and window_open(exam,"booking") and slot_state(slot)=="available" and slot.start_at>now_string() %}
+                    <form method="post" action="{{ url_for('student.book',slot_id=slot.id) }}">
+                      {{ csrf() }}
+                      <button class="btn btn-primary btn-sm">Book this slot</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted">{{ 'Already booked' if booking else 'Unavailable' }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty("No slots have been created yet. Check again later.") }}
+    {% endif %}
+  </section>
+  {% if rubrics %}
+    <section class="panel">
+      <div class="panel-header">
+        <h2>How you’ll be evaluated</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Criterion</th>
+              <th>Weight</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rubrics %}
+              <tr>
+                <td>
+                  <strong>{{ r.name }}</strong>
+                  <small class="d-block text-muted">{{ r.description }}</small>
+                </td>
+                <td>{{ '%g'|format(r.weight) }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
