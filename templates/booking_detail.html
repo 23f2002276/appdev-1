@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from 'macros.html' import csrf, heading, badge with context %}
+{% block title %}
+  Booking #{{ booking.id }}
+{% endblock %}
+{% block content %}
+  <a class="back-link"
+     href="{{ url_for('admin.bookings') if g.user.role=='admin' else url_for('examiner.students') if g.user.role=='examiner' else url_for('student.history') }}">
+    ← Bookings
+  </a>
+  {% call heading('BK-' ~ '%04d'|format(booking.id),booking.exam_name,booking.course_code ~ ' · ' ~ booking.student_name) %}
+    {{ badge(booking.status) }}
+  {% endcall %}
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Booking details</h2>
+    </div>
+    <div class="panel-body">
+      <dl class="detail-grid">
+        <div>
+          <dt>Examination schedule</dt>
+          <dd>
+            {{ booking.start_at|display_time }}
+            <br>
+            to {{ booking.end_at|display_time }}
+          </dd>
+        </div>
+        <div>
+          <dt>Examiner</dt>
+          <dd>
+            {{ booking.examiner_name }}
+          </dd>
+        </div>
+        <div>
+          <dt>Location</dt>
+          <dd>
+            {{ booking.location }}
+          </dd>
+        </div>
+        <div>
+          <dt>Student</dt>
+          <dd>
+            {{ booking.student_name }}
+            <br>
+            #{{ booking.student_id }}
+          </dd>
+        </div>
+        <div>
+          <dt>Booked on</dt>
+          <dd>
+            {{ booking.booked_at|display_time }}
+          </dd>
+        </div>
+        <div>
+          <dt>Booking deadline</dt>
+          <dd>
+            {{ booking.booking_end|display_time }}
+          </dd>
+        </div>
+      </dl>
+      {% if g.user.role=="student" and booking.status=="booked" and now_string()<booking.booking_end %}
+        <form class="danger-zone"
+              method="post"
+              action="{{ url_for('student.cancel',booking_id=booking.id) }}">
+          {{ csrf() }}
+          <p class="text-muted">Cancelling releases your seat. You may book again while the booking period is open.</p>
+          <button class="btn btn-outline-danger">Cancel booking</button>
+        </form>
+      {% endif %}
+      {% if g.user.role=="admin" and booking.status=="booked" %}
+        <div class="form-actions">
+          <a class="btn btn-outline-primary"
+             href="{{ url_for('admin.reschedule',booking_id=booking.id) }}">Reschedule booking</a>
+        </div>
+        <form class="danger-zone"
+              method="post"
+              action="{{ url_for('admin.cancel_booking',booking_id=booking.id) }}">
+          {{ csrf() }}
+          <label class="form-label" for="reason">Reason for administrator cancellation</label>
+          <textarea class="form-control mb-3" id="reason" name="reason" required maxlength="1000">
+</textarea>
+          <button class="btn btn-outline-danger">Cancel booking</button>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+  {% if show_results %}
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Evaluation & feedback</h2>
+        <span class="status">{{ 'Published' if booking.results_published else 'Not yet published' }}</span>
+      </div>
+      <div class="panel-body">
+        <span class="result-total">{{ '%g'|format(booking.total) }}</span>
+        <span class="text-muted">/ {{ '%g'|format(booking.max_marks) }} marks</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Criterion</th>
+              <th>Raw marks</th>
+              <th>Weight</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for score in scores %}
+              <tr>
+                <td>{{ score.name }}</td>
+                <td>{{ '%g'|format(score.marks) }} / {{ '%g'|format(score.max_marks) }}</td>
+                <td>{{ '%g'|format(score.weight) }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-body">
+        <h3>Examiner feedback</h3>
+        <p class="remarks text-muted mb-0">{{ booking.remarks or 'No additional remarks.' }}</p>
+      </div>
+    </section>
+  {% elif booking.status=="completed" %}
+    <div class="notice">
+      Your evaluation has been submitted. Marks and feedback will appear after the administrator publishes results.
+    </div>
+  {% endif %}
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Booking history</h2>
+    </div>
+    <div class="panel-body">
+      <ol class="event-list">
+        {% for event in events %}
+          <li>
+            <strong>{{ event.action|capitalize }}</strong>
+            <small>{{ event.created_at|display_time }} · {{ event.actor_name }}</small>
+            {% if event.old_slot_id or event.new_slot_id %}
+              <small>
+                {% if event.old_slot_id %}
+                  Slot #{{ event.old_slot_id }}
+                {% endif %}
+                {% if event.old_slot_id and event.new_slot_id %}
+                  →
+                {% endif %}
+                {% if event.new_slot_id %}
+                  Slot #{{ event.new_slot_id }}
+                {% endif %}
+              </small>
+            {% endif %}
+            {% if event.reason %}
+              <p>{{ event.reason }}</p>
+            {% endif %}
+          </li>
+        {% else %}
+          <li>No changes recorded.</li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+{% endblock %}

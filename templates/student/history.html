@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from 'macros.html' import heading, booking_table with context %}
+{% block title %}
+  Bookings & results
+{% endblock %}
+{% block content %}
+  {% call heading('Your examination record','Bookings & results','Every booking stays here, including cancellations and completed examinations.') %}
+    <a class="btn btn-outline-primary"
+       href="{{ url_for('student.examinations') }}">Browse examinations</a>
+  {% endcall %}
+  <section class="panel">
+    {{ booking_table(bookings) }}
+  </section>
+{% endblock %}
